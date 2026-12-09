@@ -13,6 +13,8 @@ return view.extend({
 
 		function syncModeUI() {
 			var isDark = root.getAttribute('data-darkmode') === 'true';
+			var themeMeta = document.getElementById('ef-theme-color');
+			if (themeMeta) themeMeta.setAttribute('content', isDark ? '#111318' : '#F6F7F9');
 			if (modeLabel) modeLabel.textContent = isDark ? 'DARK' : 'LIGHT';
 			if (modeBtn) {
 				var sun = modeBtn.querySelector('[data-mode-icon="sun"]');
@@ -42,10 +44,24 @@ return view.extend({
 		}
 
 		if (form && submitBtn) {
+			var defaultSubmitText = submitBtn.textContent;
+			var resetSubmit = function() {
+				submitBtn.disabled = false;
+				submitBtn.classList.remove('spinning');
+				submitBtn.textContent = defaultSubmitText;
+			};
+			window.addEventListener('pageshow', resetSubmit);
 			form.addEventListener('submit', function() {
-				submitBtn.disabled = true;
 				submitBtn.classList.add('spinning');
 				submitBtn.textContent = _('Logging in…');
+				window.setTimeout(function() {
+					submitBtn.disabled = true;
+				}, 0);
+				window.setTimeout(function() {
+					if (document.body.contains(submitBtn) && submitBtn.disabled) {
+						resetSubmit();
+					}
+				}, 10000);
 			});
 		}
 

@@ -4,14 +4,40 @@
 		-webkit-font-smoothing: antialiased;
 		-moz-osx-font-smoothing: grayscale;
 	}
+	header.ef-header {
+		padding: 0 max(12px, env(safe-area-inset-right)) 0 max(12px, env(safe-area-inset-left));
+	}
+	#maincontent.container {
+		padding-left: max(12px, env(safe-area-inset-left));
+		padding-right: max(12px, env(safe-area-inset-right));
+	}
+	footer.ef-footer {
+		padding-bottom: calc(12px + env(safe-area-inset-bottom));
+	}
 	.ef-header-actions {
-		gap: 5px;
+		gap: 6px;
 	}
 	.ef-cmd-trigger,
 	.ef-mode-toggle {
-		height: 28px;
-		padding: 0 7px;
+		height: 32px;
+		padding: 0 9px;
 		font-size: 10.5px;
+	}
+	/* Single-row horizontal scrollable LuCI tabs instead of multi-row clutter */
+	.cbi-tabmenu,
+	.tabs {
+		flex-wrap: nowrap !important;
+		overflow-x: auto;
+		-webkit-overflow-scrolling: touch;
+		scrollbar-width: none;
+	}
+	.cbi-tabmenu::-webkit-scrollbar,
+	.tabs::-webkit-scrollbar {
+		display: none;
+	}
+	.cbi-tabmenu > li,
+	.tabs > li {
+		flex-shrink: 0;
 	}
 	.table {
 		display: block;
@@ -26,20 +52,23 @@
 		width: calc(100% + 24px);
 		margin: -12px -12px 12px -12px;
 	}
+	/* Prevent iOS Safari auto-zoom on ALL LuCI form inputs & Command Palette */
 	input[type="text"],
 	input[type="password"],
 	input[type="search"],
+	input[type="number"],
+	input[type="email"],
+	input[type="url"],
+	textarea,
 	select,
 	.cbi-select,
-	.cbi-dropdown:not(.btn):not(.cbi-button) {
+	.cbi-dropdown:not(.btn):not(.cbi-button),
+	.ef-cmd-input {
 		width: 100%;
+		font-size: 16px;
 	}
 	.ef-login-screen {
 		padding: 16px;
-	}
-	.ef-login-form input[type="text"],
-	.ef-login-form input[type="password"] {
-		font-size: 16px;
 	}
 }
 

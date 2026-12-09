@@ -43,9 +43,9 @@
 }
 
 :root {
-	--font-display: "Endfield Display", "Bahnschrift", "DIN Alternate", "Segoe UI Variable Display", "PingFang SC", "Microsoft YaHei UI", sans-serif;
-	--font-sans: "Segoe UI Variable Text", "Segoe UI", "PingFang SC", "Microsoft YaHei UI", "Noto Sans SC", system-ui, -apple-system, sans-serif;
-	--font-mono: "Endfield Mono", "Cascadia Mono", "JetBrains Mono", "SFMono-Regular", Consolas, ui-monospace, monospace;
+	--font-display: "Endfield Display", "Bahnschrift", "DIN Alternate", -apple-system, "PingFang SC", "HarmonyOS Sans SC", "Noto Sans SC", "Microsoft YaHei UI", sans-serif;
+	--font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "HarmonyOS Sans SC", "Noto Sans CJK SC", "Noto Sans SC", "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", system-ui, sans-serif;
+	--font-mono: "Endfield Mono", "PingFang SC", "HarmonyOS Sans SC", "Noto Sans SC", "Microsoft YaHei UI", "Cascadia Mono", "JetBrains Mono", Consolas, ui-monospace, monospace;
 
 	/* --- Gallery Architectural White (Light Mode — Official Primary Identity) --- */
 	--ef-bg: #F6F7F9;
@@ -90,6 +90,7 @@
 
 	/* Hypergryph Signature 2px Tri-Color Spectrum Hairline */
 	--ef-spectrum: linear-gradient(90deg, #FF2E93 0% 24%, #00D4B4 24% 58%, #FFE600 58% 100%);
+	--ef-spectrum-v: linear-gradient(180deg, #FF2E93 0% 28%, #00D4B4 28% 62%, #FFE600 62% 100%);
 	--ef-volt: #CBFF40;
 
 	--ef-cyan: #087A91;
@@ -302,6 +303,13 @@ body {
 a {
 	color: var(--ef-cyan);
 	text-decoration: none;
+	touch-action: manipulation;
+	-webkit-tap-highlight-color: rgba(255, 230, 0, 0.16);
+}
+
+button, .btn, .cbi-button {
+	touch-action: manipulation;
+	-webkit-tap-highlight-color: rgba(255, 230, 0, 0.16);
 }
 
 a:hover {
@@ -494,6 +502,18 @@ table {
 }
 
 .ef-brand-emblem svg { width: 19px; height: 19px; }
+
+/* Official Hypergryph Vertical Tri-Color Calibration Swatch */
+.ef-calib-v {
+	width: 3px;
+	height: 28px;
+	background: var(--ef-spectrum-v);
+	flex-shrink: 0;
+}
+
+.ef-shell.sidebar-collapsed .ef-calib-v {
+	display: none !important;
+}
 
 .ef-brand-text {
 	min-width: 0;
@@ -717,7 +737,7 @@ table {
 
 /* Sidebar Footer: Node Meta + Official Utility Capsule + Primary Dock CTA */
 .ef-sidebar-footer {
-	padding: 10px;
+	padding: 10px 10px calc(10px + env(safe-area-inset-bottom));
 	border-top: 1px solid var(--ef-border);
 	background: var(--ef-sidebar-bg);
 	display: flex;
@@ -911,7 +931,7 @@ header.ef-header {
 	backdrop-filter: blur(10px);
 	-webkit-backdrop-filter: blur(10px);
 	border-bottom: 1px solid var(--ef-border);
-	padding: 0 20px;
+	padding: 0 max(20px, env(safe-area-inset-right)) 0 max(20px, env(safe-area-inset-left));
 	display: flex;
 	align-items: center;
 	gap: 12px;

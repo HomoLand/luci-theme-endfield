@@ -23,8 +23,14 @@
 	--efc-tx: #C98A00;
 	--efc-cpu-stroke: #191919;
 	--efc-cpu-fill: #FFE600;
-	--efc-font-display: var(--font-display, "Endfield Display", "Bahnschrift", "DIN Alternate", "Segoe UI Variable Display", "PingFang SC", "Microsoft YaHei UI", sans-serif);
-	--efc-font-mono: var(--font-mono, "Endfield Mono", "Cascadia Mono", "JetBrains Mono", "SFMono-Regular", Consolas, ui-monospace, monospace);
+	--efc-font-display: var(--font-display, "Endfield Display", "Bahnschrift", "DIN Alternate", -apple-system, "PingFang SC", "HarmonyOS Sans SC", "Noto Sans SC", "Microsoft YaHei UI", sans-serif);
+	--efc-font-mono: var(--font-mono, "Endfield Mono", "PingFang SC", "HarmonyOS Sans SC", "Noto Sans SC", "Microsoft YaHei UI", "Cascadia Mono", Consolas, ui-monospace, monospace);
+	--efc-badge-bg: #191919;
+	--efc-badge-ink: #FFFFFF;
+	--efc-topo-bg: radial-gradient(circle at 50% 50%, #EAEEF5 0%, #F4F6FA 65%, #EEF1F6 100%);
+	--efc-topo-grid: rgba(25, 25, 25, 0.052);
+	--efc-topo-pill-bg: #FFFFFF;
+	--efc-reticle-arc: #4A5160;
 	--efc-hatch: repeating-linear-gradient(
 		-45deg,
 		rgba(25, 25, 25, 0.04) 0px,
@@ -47,6 +53,12 @@
 	--efc-tx: #FFE600;
 	--efc-cpu-stroke: #FFE600;
 	--efc-cpu-fill: #FFE600;
+	--efc-badge-bg: #E4E7EC;
+	--efc-badge-ink: #111318;
+	--efc-topo-bg: radial-gradient(circle at 50% 50%, #172030 0%, #0E121A 60%, #0A0D13 100%);
+	--efc-topo-grid: rgba(255, 255, 255, 0.036);
+	--efc-topo-pill-bg: #0E121A;
+	--efc-reticle-arc: #9BA6B8;
 	--efc-hatch: repeating-linear-gradient(
 		-45deg,
 		rgba(255, 255, 255, 0.045) 0px,
@@ -106,11 +118,17 @@
 }
 
 .efc-panel-code {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	padding: 2px 8px 2px 6px;
+	background: var(--efc-badge-bg);
+	color: var(--efc-badge-ink);
 	font-family: var(--efc-font-mono);
-	font-size: 11px;
-	font-weight: 700;
-	letter-spacing: 0.08em;
-	color: var(--efc-ink-muted);
+	font-size: 10px;
+	font-weight: 800;
+	letter-spacing: 0.09em;
+	line-height: 1.35;
 	text-transform: uppercase;
 	white-space: nowrap;
 	flex-shrink: 0;
@@ -500,11 +518,13 @@
 
 .efc-kpi-code {
 	font-family: var(--efc-font-mono);
-	font-size: 11px;
+	font-size: 10.5px;
 	font-weight: 700;
-	letter-spacing: 0.06em;
+	letter-spacing: 0.05em;
 	color: var(--efc-ink-muted);
 	text-transform: uppercase;
+	white-space: nowrap;
+	flex-shrink: 0;
 }
 
 .efc-kpi-badge {
@@ -590,18 +610,327 @@
 }
 
 .efc-spark-wrap {
+	position: relative;
 	width: 100%;
-	height: 40px;
+	height: 50px;
 	border: 1px solid var(--efc-border);
 	background: var(--efc-surface);
-	overflow: hidden;
+	overflow: visible;
 }
 
 .efc-spark-svg {
 	display: block;
 	width: 100%;
 	height: 100%;
+	touch-action: pan-y;
 }
+
+.efc-spark-wrap--interactive {
+	cursor: crosshair;
+}
+
+.efc-spark-tip {
+	position: absolute;
+	top: 2px;
+	left: 4px;
+	z-index: 20;
+	pointer-events: none;
+	padding: 1px 6px;
+	background: var(--efc-topo-pill-bg);
+	border: 1px solid var(--efc-border-strong);
+	border-left: 2px solid var(--efc-yellow);
+	font-family: var(--efc-font-mono);
+	font-size: 9px;
+	font-weight: 700;
+	color: var(--efc-ink);
+	white-space: nowrap;
+	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.34);
+}
+
+.efc-iface-tabs {
+	display: inline-flex;
+	align-items: center;
+	gap: 2px;
+	flex-wrap: nowrap;
+	flex-shrink: 0;
+}
+
+.efc-iface-tab {
+	border: 1px solid var(--efc-border);
+	background: var(--efc-surface);
+	color: var(--efc-ink-muted);
+	padding: 1px 5px;
+	font-family: var(--efc-font-mono);
+	font-size: 9px;
+	font-weight: 700;
+	letter-spacing: 0.04em;
+	cursor: pointer;
+	line-height: 1.5;
+	transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+.efc-iface-tab:hover {
+	color: var(--efc-ink);
+	border-color: var(--efc-border-strong);
+}
+
+.efc-iface-tab.is-active {
+	background: var(--efc-yellow);
+	border-color: var(--efc-yellow);
+	color: var(--efc-yellow-ink);
+}
+
+:root:not([data-darkmode="true"]) .efc-iface-tab.is-active {
+	background: #191919;
+	border-color: #191919;
+	color: #FFFFFF;
+}
+
+/* Live Port + AIC Module Annunciator Strip (04 // PROTOCOL NODES) */
+.efc-ann-wrap {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+
+.efc-ann-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	font-family: var(--efc-font-mono);
+	font-size: 9.5px;
+	font-weight: 700;
+	letter-spacing: 0.06em;
+	color: var(--efc-ink-muted);
+}
+
+.efc-annunciator {
+	display: grid;
+	grid-auto-flow: column;
+	grid-auto-columns: minmax(0, 1fr);
+	gap: 2px;
+	height: 8px;
+	padding: 1.5px;
+	background: var(--efc-surface);
+	border: 1px solid var(--efc-border);
+}
+
+.efc-ann-cell {
+	height: 100%;
+	background: rgba(140, 145, 154, 0.25);
+}
+
+.efc-ann-cell[data-tone="ok"] {
+	background: var(--efc-success);
+}
+
+.efc-ann-cell[data-tone="warn"] {
+	background: var(--efc-warn);
+}
+
+.efc-ann-cell[data-tone="cyan"] {
+	background: var(--efc-rx);
+}
+
+/* ---------- 2.5 Zero-Config Local Router Protocol Topology ---------- */
+.efc-topo-stage {
+	position: relative;
+	width: 100%;
+	aspect-ratio: 820 / 252;
+	border: 1px solid var(--efc-border);
+	background: var(--efc-topo-bg);
+	overflow: hidden;
+	user-select: none;
+}
+
+.efc-topo-svg {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	display: block;
+}
+
+.efc-radar-spin {
+	transform-origin: 0px 0px;
+	animation: efcRadarSpin 14s linear infinite;
+}
+
+@keyframes efcRadarSpin {
+	from { transform: rotate(0deg); }
+	to { transform: rotate(360deg); }
+}
+
+.efc-topo-hud {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	z-index: 3;
+}
+
+.efc-topo-chrome {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	font-family: var(--efc-font-mono);
+	font-size: 9.5px;
+	letter-spacing: 0.07em;
+	color: var(--efc-ink-muted);
+	z-index: 2;
+}
+
+.efc-tc-tl { position: absolute; top: 8px; left: 12px; }
+.efc-tc-tr { position: absolute; top: 8px; right: 12px; }
+.efc-tc-bl { position: absolute; bottom: 7px; left: 12px; }
+
+.efc-topo-calib {
+	position: absolute;
+	right: 0;
+	bottom: 0;
+	width: 124px;
+	height: 3px;
+	background: linear-gradient(90deg, #FF2E93 0% 24%, #00D4B4 24% 58%, #FFE600 58% 100%);
+	z-index: 4;
+}
+
+.efc-topo-node-btn {
+	position: absolute;
+	transform: translate(-50%, -50%);
+	pointer-events: auto;
+	cursor: pointer;
+	border: 1px solid var(--efc-border-strong);
+	background: var(--efc-topo-pill-bg);
+	padding: 5px 10px;
+	min-width: 126px;
+	max-width: 174px;
+	display: flex;
+	flex-direction: column;
+	gap: 1px;
+	text-align: left;
+	z-index: 6;
+	box-shadow: 0 2px 10px rgba(0, 0, 0, 0.24);
+	transition: border-color 0.14s ease, transform 0.14s ease;
+}
+
+.efc-topo-node-btn:hover {
+	border-color: var(--efc-yellow);
+	transform: translate(-50%, -50%) translateY(-1px);
+	z-index: 8;
+}
+
+.efc-topo-node-btn.is-selected {
+	border-color: var(--efc-yellow);
+	box-shadow: 0 0 0 1px var(--efc-yellow), 0 4px 14px rgba(0, 0, 0, 0.34);
+	z-index: 7;
+}
+
+.efc-topo-node-btn[data-side="uplink"] {
+	border-left: 3px solid var(--efc-rx);
+}
+
+.efc-topo-node-btn[data-side="lan"] {
+	border-left: 3px solid var(--efc-success);
+}
+
+.efc-topo-node-btn[data-side="tunnel"] {
+	border-left: 3px solid var(--efc-tx);
+}
+
+.efc-topo-node-btn[data-up="0"] {
+	border-left-color: var(--efc-ink-muted);
+	opacity: 0.72;
+}
+
+.efc-topo-node-top {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 6px;
+}
+
+.efc-topo-node-name {
+	font-family: var(--efc-font-mono);
+	font-size: 11px;
+	font-weight: 800;
+	color: var(--efc-ink);
+	text-transform: uppercase;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.efc-topo-node-role {
+	font-family: var(--efc-font-mono);
+	font-size: 8.5px;
+	font-weight: 700;
+	color: var(--efc-ink-muted);
+	letter-spacing: 0.05em;
+	flex-shrink: 0;
+}
+
+.efc-topo-node-sub {
+	font-family: var(--efc-font-mono);
+	font-size: 9.5px;
+	color: var(--efc-ink-2);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.efc-topo-center-label {
+	position: absolute;
+	left: 50%;
+	top: 50%;
+	transform: translate(-50%, 24px);
+	pointer-events: none;
+	text-align: center;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 1px;
+}
+
+.efc-topo-center-name {
+	font-family: var(--efc-font-display);
+	font-size: 12.5px;
+	font-weight: 800;
+	letter-spacing: 0.06em;
+	color: var(--efc-ink);
+	white-space: nowrap;
+	text-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
+}
+
+:root:not([data-darkmode="true"]) .efc-topo-center-name {
+	text-shadow: 0 1px 3px rgba(255, 255, 255, 0.95);
+}
+
+.efc-topo-center-sub {
+	font-family: var(--efc-font-mono);
+	font-size: 9.5px;
+	font-weight: 700;
+	color: var(--efc-ink-muted);
+	white-space: nowrap;
+}
+
+.efc-topo-pill {
+	position: absolute;
+	transform: translate(-50%, -50%);
+	pointer-events: none;
+	padding: 1px 6px;
+	background: var(--efc-topo-pill-bg);
+	border: 1px solid var(--efc-border-strong);
+	font-family: var(--efc-font-mono);
+	font-size: 9.5px;
+	font-weight: 700;
+	color: var(--efc-ink);
+	white-space: nowrap;
+	z-index: 4;
+}
+
+.efc-topo-pill[data-tone="rx"] { border-left: 2.5px solid var(--efc-rx); }
+.efc-topo-pill[data-tone="tx"] { border-left: 2.5px solid var(--efc-tx); }
+.efc-topo-pill[data-tone="ok"] { border-left: 2.5px solid var(--efc-success); }
+.efc-topo-pill[data-tone="off"] { border-left: 2.5px solid var(--efc-ink-muted); color: var(--efc-ink-muted); }
 
 .efc-node-split {
 	display: grid;
@@ -1093,19 +1422,19 @@
 
 .efc-hero-reticle {
 	position: absolute;
-	top: -18px;
-	right: 12px;
-	width: 176px;
-	height: 176px;
-	color: var(--efc-ink);
-	opacity: 0.055;
+	top: -24px;
+	right: 10px;
+	width: 192px;
+	height: 192px;
+	color: var(--efc-reticle-arc);
+	opacity: 0.24;
 	pointer-events: none;
 	user-select: none;
 }
 
 :root[data-darkmode="true"] .efc-hero-reticle {
-	color: var(--efc-yellow);
-	opacity: 0.075;
+	color: var(--efc-reticle-arc);
+	opacity: 0.28;
 }
 
 .efc-hero-pills {
@@ -1320,6 +1649,44 @@
 	.ef-console .efc-search-input {
 		width: 100%;
 		font-size: 16px;
-		height: 34px;
+		height: 36px;
+	}
+	.efc-hero-kicker .efc-dot-matrix {
+		display: none;
+	}
+	.efc-tc-tl,
+	.efc-tc-tr,
+	.efc-tc-bl,
+	.efc-topo-pill {
+		display: none;
+	}
+	.efc-topo-node-btn {
+		min-width: 72px;
+		max-width: 96px;
+		padding: 3px 6px;
+	}
+	.efc-topo-node-name {
+		font-size: 9px;
+	}
+	.efc-topo-node-role {
+		display: none;
+	}
+	.efc-topo-node-sub {
+		display: none;
+	}
+	.efc-topo-center-label {
+		transform: translate(-50%, 16px);
+	}
+	.efc-topo-center-name {
+		font-size: 9.5px;
+	}
+	.efc-topo-center-sub {
+		display: none;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.efc-radar-spin {
+		animation: none !important;
 	}
 }

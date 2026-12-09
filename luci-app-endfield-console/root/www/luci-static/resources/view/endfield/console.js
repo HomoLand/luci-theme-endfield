@@ -6,7 +6,7 @@
 'require dom';
 'require uci';
 
-var MAX_SPARK_POINTS = 28;
+var MAX_SPARK_POINTS = 32;
 var POLL_SECONDS = 3;
 
 var callSystemBoard = rpc.declare({
@@ -262,29 +262,50 @@ function netmaskToPrefix(mask) {
 }
 
 function buildPacWatermarkSvg() {
+	var children = [
+		svgEl('circle', {
+			'cx': '90', 'cy': '90', 'r': '46',
+			'stroke': 'currentColor', 'stroke-width': '1', 'opacity': '0.68'
+		}),
+		svgEl('path', { 'd': 'M 68 15 A 77 77 0 0 1 112 15', 'stroke': 'currentColor', 'stroke-width': '2.4' }),
+		svgEl('path', { 'd': 'M 165 68 A 77 77 0 0 1 165 112', 'stroke': 'currentColor', 'stroke-width': '2.4' }),
+		svgEl('path', { 'd': 'M 112 165 A 77 77 0 0 1 68 165', 'stroke': 'currentColor', 'stroke-width': '2.4' }),
+		svgEl('path', { 'd': 'M 15 112 A 77 77 0 0 1 15 68', 'stroke': 'currentColor', 'stroke-width': '2.4' })
+	];
+	for (var i = 0; i < 72; i++) {
+		var deg = i * 5;
+		var mod = deg % 90;
+		if (mod <= 15 || mod >= 75) continue;
+		var rad = (deg * Math.PI) / 180;
+		var major = (i % 3 === 0);
+		var r1 = 62;
+		var r2 = major ? 71 : 67;
+		children.push(svgEl('line', {
+			'x1': (90 + Math.cos(rad) * r1).toFixed(1),
+			'y1': (90 + Math.sin(rad) * r1).toFixed(1),
+			'x2': (90 + Math.cos(rad) * r2).toFixed(1),
+			'y2': (90 + Math.sin(rad) * r2).toFixed(1),
+			'stroke': 'currentColor',
+			'stroke-width': major ? '1.2' : '0.9',
+			'opacity': major ? '0.8' : '0.45'
+		}));
+	}
+	var sweepGroup = svgEl('g', { 'transform': 'translate(90, 90)' }, [
+		svgEl('g', { 'class': 'efc-radar-spin' }, [
+			svgEl('path', {
+				'd': 'M 0 0 L 66 0 A 66 66 0 0 1 57.1 33 Z',
+				'fill': '#FFE600',
+				'fill-opacity': '0.16'
+			})
+		])
+	]);
+	children.push(sweepGroup);
 	return svgEl('svg', {
 		'class': 'efc-hero-reticle',
 		'viewBox': '0 0 180 180',
 		'fill': 'none',
 		'aria-hidden': 'true'
-	}, [
-		svgEl('polygon', {
-			'points': '90,10 159,50 159,130 90,170 21,130 21,50',
-			'stroke': 'currentColor', 'stroke-width': '1.2'
-		}),
-		svgEl('polygon', {
-			'points': '90,34 138,62 138,118 90,146 42,118 42,62',
-			'stroke': 'currentColor', 'stroke-width': '1', 'stroke-dasharray': '4 4'
-		}),
-		svgEl('polygon', {
-			'points': '90,62 114,76 114,104 90,118 66,104 66,76',
-			'stroke': 'currentColor', 'stroke-width': '1.4'
-		}),
-		svgEl('line', { 'x1': '90', 'y1': '2', 'x2': '90', 'y2': '34', 'stroke': 'currentColor', 'stroke-width': '1' }),
-		svgEl('line', { 'x1': '90', 'y1': '146', 'x2': '90', 'y2': '178', 'stroke': 'currentColor', 'stroke-width': '1' }),
-		svgEl('line', { 'x1': '6', 'y1': '90', 'x2': '42', 'y2': '90', 'stroke': 'currentColor', 'stroke-width': '1' }),
-		svgEl('line', { 'x1': '138', 'y1': '90', 'x2': '174', 'y2': '90', 'stroke': 'currentColor', 'stroke-width': '1' })
-	]);
+	}, children);
 }
 
 function ensureConsoleStylesheet() {
@@ -292,7 +313,7 @@ function ensureConsoleStylesheet() {
 		return;
 	var link = document.createElement('link');
 	link.rel = 'stylesheet';
-	link.href = '/luci-static/endfield/console.css?v=25.12-ef32';
+	link.href = '/luci-static/endfield/console.css?v=25.12-ef40';
 	link.setAttribute('data-ef-console-css', '1');
 	document.head.appendChild(link);
 }
@@ -486,10 +507,10 @@ function createDotMatrix() {
 	return E('span', { 'class': 'efc-dotmatrix', 'aria-hidden': 'true' }, dots);
 }
 
-function renderSparkSvg(seriesList, maxFixed) {
+function renderSparkSvg(seriesList, maxFixed, opts) {
 	var w = 220;
-	var h = 40;
-	var padY = 4;
+	var h = 50;
+	var padY = 5;
 	var innerH = h - padY * 2;
 
 	var peak = maxFixed || 1;
@@ -506,13 +527,23 @@ function renderSparkSvg(seriesList, maxFixed) {
 		'preserveAspectRatio': 'none'
 	});
 
-	// Midline guide
-	svg.appendChild(svgEl('line', {
-		'x1': 0, 'y1': (h / 2), 'x2': w, 'y2': (h / 2),
-		'stroke': 'currentColor', 'stroke-opacity': '0.10',
-		'stroke-width': '1', 'stroke-dasharray': '3 3',
-		'vector-effect': 'non-scaling-stroke'
-	}));
+	// Horizontal & vertical gridlines
+	[0.25, 0.5, 0.75].forEach(function(f) {
+		svg.appendChild(svgEl('line', {
+			'x1': 0, 'y1': (h * f).toFixed(1), 'x2': w, 'y2': (h * f).toFixed(1),
+			'stroke': 'currentColor', 'stroke-opacity': f === 0.5 ? '0.12' : '0.06',
+			'stroke-width': '1', 'stroke-dasharray': f === 0.5 ? '3 3' : 'none',
+			'vector-effect': 'non-scaling-stroke'
+		}));
+	});
+	[0.33, 0.66].forEach(function(f) {
+		svg.appendChild(svgEl('line', {
+			'x1': (w * f).toFixed(1), 'y1': 0, 'x2': (w * f).toFixed(1), 'y2': h,
+			'stroke': 'currentColor', 'stroke-opacity': '0.07',
+			'stroke-width': '1', 'stroke-dasharray': '2 3',
+			'vector-effect': 'non-scaling-stroke'
+		}));
+	});
 
 	seriesList.forEach(function(s) {
 		var vals = s.values;
@@ -556,7 +587,194 @@ function renderSparkSvg(seriesList, maxFixed) {
 		}
 	});
 
+	if (opts && opts.crosshair) {
+		svg.appendChild(svgEl('line', {
+			'data-crosshair': '1',
+			'x1': '0', 'y1': '0', 'x2': '0', 'y2': String(h),
+			'stroke': '#FFE600', 'stroke-width': '1.2',
+			'stroke-dasharray': '2 2', 'visibility': 'hidden',
+			'vector-effect': 'non-scaling-stroke'
+		}));
+	}
+
 	return svg;
+}
+
+function quadPoint(p0, pc, p1, t) {
+	var u = 1 - t;
+	return {
+		x: u * u * p0.x + 2 * u * t * pc[0] + t * t * p1.x,
+		y: u * u * p0.y + 2 * u * t * pc[1] + t * t * p1.y
+	};
+}
+
+function resolveTrackedNetDevs(ifaces, devices, wan) {
+	var list = [];
+	var seen = {};
+
+	function addDev(id, label, devName, ifaceName, role, up, subText) {
+		if (!devName || seen[devName]) return;
+		if (!devices || !devices[devName]) return;
+		seen[devName] = true;
+		list.push({
+			id: id,
+			label: label,
+			devName: devName,
+			ifaceName: ifaceName || devName,
+			role: role,
+			up: !!up,
+			subText: subText || devName
+		});
+	}
+
+	if (wan && wan.devName) {
+		addDev('wan', 'WAN', wan.devName, wan.ifaceName, 'UPLINK', wan.up,
+			'IPv4 ' + (wan.ip4 || '-') + (wan.ip6 ? (' · v6 ' + wan.ip6) : ''));
+	}
+
+	// Primary LAN bridge/device
+	for (var i = 0; i < ifaces.length; i++) {
+		var ifc = ifaces[i];
+		if (!ifc || !/^lan$/i.test(ifc['interface'])) continue;
+		var ldev = ifc.l3_device || ifc.device || '';
+		var lip4 = (Array.isArray(ifc['ipv4-address']) && ifc['ipv4-address'][0])
+			? (ifc['ipv4-address'][0].address + '/' + ifc['ipv4-address'][0].mask) : ldev;
+		addDev('lan', 'LAN', ldev, 'lan', 'GRID', ifc.up, lip4);
+		break;
+	}
+
+	// Up to 2 active tunnel devices (WireGuard / Tailscale / ZeroTier / VPN)
+	var tunnelCount = 0;
+	for (var j = 0; j < ifaces.length && tunnelCount < 2; j++) {
+		var tif = ifaces[j];
+		if (!tif || tif['interface'] === 'loopback') continue;
+		if (classifyIfaceRole(tif['interface'], tif.proto) !== 'TUNNEL') continue;
+		var tdev = tif.l3_device || tif.device || '';
+		if (!tdev || seen[tdev]) continue;
+		var shortLbl = /tailscale/i.test(tif['interface'] + tdev) ? 'TS'
+			: (/wg|wireguard/i.test(tif['interface'] + tdev) ? 'WG' : tif['interface'].toUpperCase().slice(0, 5));
+		addDev(tdev, shortLbl, tdev, tif['interface'], 'TUNNEL', tif.up, String(tif.proto || 'tunnel').toUpperCase() + ' · ' + tdev);
+		tunnelCount++;
+	}
+
+	// Also catch unmanaged kernel tunnel netdevs (e.g. tailscale0 / wg0 not in uci interfaces)
+	if (devices && tunnelCount < 2) {
+		Object.keys(devices).sort(L.naturalCompare).forEach(function(dname) {
+			if (tunnelCount >= 2 || seen[dname]) return;
+			if (!/^(tailscale\d*|wg\d+|zt[a-z0-9]+)$/i.test(dname)) return;
+			var dev = devices[dname];
+			if (!dev || !dev.up) return;
+			var lbl = /^tailscale/i.test(dname) ? 'TS' : (/^wg/i.test(dname) ? 'WG' : dname.toUpperCase().slice(0, 4));
+			addDev(dname, lbl, dname, dname, 'TUNNEL', true, 'MESH · ' + dname);
+			tunnelCount++;
+		});
+	}
+
+	return list;
+}
+
+function buildLocalTopologyNodes(ifaces, devices, wan, clientCount) {
+	var uplinks = [];
+	var downlinks = [];
+	var seenDevs = {};
+
+	ifaces.forEach(function(ifc) {
+		if (!ifc || !ifc['interface'] || ifc['interface'] === 'loopback') return;
+		var name = ifc['interface'];
+		var devName = ifc.l3_device || ifc.device || '';
+		var role = classifyIfaceRole(name, ifc.proto);
+		var devObj = (devName && devices && devices[devName]) ? devices[devName] : null;
+		var isV6Iface = /6$|v6/i.test(name) || /v6/i.test(String(ifc.proto || ''));
+		var ip4 = (Array.isArray(ifc['ipv4-address']) && ifc['ipv4-address'][0])
+			? ifc['ipv4-address'][0].address : '';
+		if (!ip4 && !isV6Iface && devObj && Array.isArray(devObj.ipaddrs) && devObj.ipaddrs[0] && devObj.ipaddrs[0].address) {
+			ip4 = devObj.ipaddrs[0].address;
+		}
+		var pd6 = (Array.isArray(ifc['ipv6-prefix']) && ifc['ipv6-prefix'][0] && ifc['ipv6-prefix'][0].address)
+			? (ifc['ipv6-prefix'][0].address + '/' + ifc['ipv6-prefix'][0].mask) : '';
+		var ip6 = (Array.isArray(ifc['ipv6-address']) && ifc['ipv6-address'][0])
+			? ifc['ipv6-address'][0].address : '';
+		if (!ip6 && devObj && Array.isArray(devObj.ip6addrs) && devObj.ip6addrs[0] && devObj.ip6addrs[0].address) {
+			ip6 = devObj.ip6addrs[0].address;
+		}
+		var subAddr = isV6Iface ? (pd6 || ip6 || ip4) : (ip4 || pd6 || ip6);
+
+		if (role === 'UPLINK') {
+			if (uplinks.length < 3) {
+				if (devName) seenDevs[devName] = true;
+				uplinks.push({
+					key: name,
+					label: name.toUpperCase(),
+					role: String(ifc.proto || 'WAN').toUpperCase(),
+					devName: devName,
+					up: !!ifc.up,
+					side: 'uplink',
+					sub: subAddr || devName || (ifc.up ? 'LINK UP' : 'OFFLINE')
+				});
+			}
+		} else if (role === 'GRID') {
+			if (downlinks.length < 4) {
+				if (devName) seenDevs[devName] = true;
+				downlinks.push({
+					key: name,
+					label: name.toUpperCase(),
+					role: (clientCount != null ? (clientCount + ' NODES') : 'LAN'),
+					devName: devName,
+					up: !!ifc.up,
+					side: 'lan',
+					sub: ip4 || devName || 'LOCAL GRID'
+				});
+			}
+		} else if (role === 'TUNNEL') {
+			if (downlinks.length < 4) {
+				if (devName) seenDevs[devName] = true;
+				downlinks.push({
+					key: name,
+					label: name.toUpperCase().replace(/_/g, '-'),
+					role: 'TUNNEL',
+					devName: devName,
+					up: !!ifc.up,
+					side: 'tunnel',
+					sub: ip4 || devName || 'TUNNEL'
+				});
+			}
+		}
+	});
+
+	// Discover active unmanaged tunnel devices (tailscale0 / wg0 / zt*)
+	if (devices) {
+		Object.keys(devices).sort(L.naturalCompare).forEach(function(dname) {
+			if (downlinks.length >= 4 || seenDevs[dname]) return;
+			if (!/^(tailscale\d*|wg\d+|zt[a-z0-9]+)$/i.test(dname)) return;
+			var d = devices[dname];
+			if (!d || !d.up) return;
+			seenDevs[dname] = true;
+			var ip4 = (Array.isArray(d.ipaddrs) && d.ipaddrs[0] && d.ipaddrs[0].address) ? d.ipaddrs[0].address : dname;
+			downlinks.push({
+				key: dname,
+				label: /^tailscale/i.test(dname) ? 'TAILSCALE' : dname.toUpperCase(),
+				role: 'MESH',
+				devName: dname,
+				up: true,
+				side: 'tunnel',
+				sub: ip4
+			});
+		});
+	}
+
+	if (!uplinks.length && wan) {
+		uplinks.push({
+			key: wan.ifaceName || 'wan',
+			label: (wan.ifaceName || 'WAN').toUpperCase(),
+			role: 'UPLINK',
+			devName: wan.devName || '',
+			up: !!wan.up,
+			side: 'uplink',
+			sub: wan.ip4 || wan.devName || 'OFFLINE'
+		});
+	}
+
+	return { uplinks: uplinks, downlinks: downlinks };
 }
 
 function buildRj45Icon() {
@@ -1081,14 +1299,17 @@ return view.extend({
 
 	initHistory: function(cpuPct, wan, realtimeRes) {
 		this.cpuHistory = [];
-		this.rxHistory = [];
-		this.txHistory = [];
-		for (var i = 0; i < MAX_SPARK_POINTS - 1; i++) {
+		this.devHistory = {};
+		this.prevDevSamples = {};
+		this.activeNetDev = wan && wan.devName ? wan.devName : null;
+
+		var seedRx = [];
+		var seedTx = [];
+		for (var i = 0; i < MAX_SPARK_POINTS; i++) {
 			this.cpuHistory.push(cpuPct);
-			this.rxHistory.push(0);
-			this.txHistory.push(0);
+			seedRx.push(0);
+			seedTx.push(0);
 		}
-		this.cpuHistory.push(cpuPct);
 
 		var rtRows = unwrapArray(realtimeRes, 'result');
 		if (rtRows.length >= 2) {
@@ -1110,19 +1331,73 @@ return view.extend({
 					tailRx.unshift(0);
 					tailTx.unshift(0);
 				}
-				this.rxHistory = tailRx;
-				this.txHistory = tailTx;
+				seedRx = tailRx;
+				seedTx = tailTx;
 			}
 		}
-		if (this.rxHistory.length < MAX_SPARK_POINTS) this.rxHistory.push(0);
-		if (this.txHistory.length < MAX_SPARK_POINTS) this.txHistory.push(0);
 
-		this.prevWanSample = {
-			devName: wan.devName,
-			rxBytes: wan.rxBytes,
-			txBytes: wan.txBytes,
-			ts: Date.now()
-		};
+		if (this.activeNetDev) {
+			this.devHistory[this.activeNetDev] = { rx: seedRx, tx: seedTx };
+			this.prevDevSamples[this.activeNetDev] = {
+				rxBytes: wan.rxBytes,
+				txBytes: wan.txBytes,
+				ts: Date.now()
+			};
+		}
+	},
+
+	ensureDevHistory: function(devName) {
+		if (!this.devHistory[devName]) {
+			var rx = [];
+			var tx = [];
+			for (var i = 0; i < MAX_SPARK_POINTS; i++) {
+				rx.push(0);
+				tx.push(0);
+			}
+			this.devHistory[devName] = { rx: rx, tx: tx };
+		}
+		return this.devHistory[devName];
+	},
+
+	bindSparkInspect: function(wrapEl, tipEl, getReadoutFn) {
+		function inspect(clientX) {
+			var svg = wrapEl.querySelector('svg');
+			if (!svg) return;
+			var rect = svg.getBoundingClientRect();
+			if (!rect.width) return;
+			var ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+			var idx = Math.round(ratio * (MAX_SPARK_POINTS - 1));
+			var text = getReadoutFn(idx);
+			if (!text) return;
+			var cross = svg.querySelector('[data-crosshair="1"]');
+			if (cross) {
+				var xSvg = ((idx / (MAX_SPARK_POINTS - 1)) * 220).toFixed(1);
+				cross.setAttribute('x1', xSvg);
+				cross.setAttribute('x2', xSvg);
+				cross.setAttribute('visibility', 'visible');
+			}
+			tipEl.textContent = text;
+			tipEl.style.display = 'block';
+			var px = ratio * rect.width;
+			tipEl.style.left = Math.max(2, Math.min(Math.max(2, rect.width - tipEl.offsetWidth - 2), px - tipEl.offsetWidth / 2)) + 'px';
+		}
+
+		function hide() {
+			var svg = wrapEl.querySelector('svg');
+			var cross = svg ? svg.querySelector('[data-crosshair="1"]') : null;
+			if (cross) cross.setAttribute('visibility', 'hidden');
+			tipEl.style.display = 'none';
+		}
+
+		wrapEl.addEventListener('mousemove', function(e) { inspect(e.clientX); });
+		wrapEl.addEventListener('mouseleave', hide);
+		wrapEl.addEventListener('touchstart', function(e) {
+			if (e.touches && e.touches[0]) inspect(e.touches[0].clientX);
+		}, { passive: true });
+		wrapEl.addEventListener('touchmove', function(e) {
+			if (e.touches && e.touches[0]) inspect(e.touches[0].clientX);
+		}, { passive: true });
+		wrapEl.addEventListener('touchend', function() { setTimeout(hide, 1500); }, { passive: true });
 	},
 
 	render: function(payload) {
@@ -1232,26 +1507,49 @@ return view.extend({
 		]);
 
 		// --- 2. 4-Column Live Telemetry KPI Strip ---
+		var self = this;
+		this.hostname = hostname;
 		this.els.cpuBadge = E('span', { 'class': 'efc-kpi-badge', 'style': 'display:none' });
 		this.els.cpuVal = E('div', { 'class': 'efc-kpi-value' }, ['0%']);
 		this.els.cpuSub = E('div', { 'class': 'efc-kpi-sub' }, ['LOAD 0.00 · 0.00 · 0.00']);
-		this.els.cpuSpark = E('div', { 'class': 'efc-spark-wrap' });
+		this.els.cpuSparkTip = E('div', { 'class': 'efc-spark-tip', 'style': 'display:none' });
+		this.els.cpuSparkSvgHost = E('div', { 'style': 'width:100%;height:100%;' });
+		this.els.cpuSpark = E('div', { 'class': 'efc-spark-wrap efc-spark-wrap--interactive' }, [
+			this.els.cpuSparkSvgHost,
+			this.els.cpuSparkTip
+		]);
+		this.bindSparkInspect(this.els.cpuSpark, this.els.cpuSparkTip, function(idx) {
+			var v = self.cpuHistory[idx];
+			return v != null ? ('CPU ' + Math.round(v) + '%') : null;
+		});
 
 		this.els.memBadge = E('span', { 'class': 'efc-kpi-badge' }, ['0%']);
 		this.els.memVal = E('div', { 'class': 'efc-kpi-value' }, ['0 / 0 GiB']);
 		this.els.memBar = createSegBar(0);
 		this.els.memSub = E('div', { 'class': 'efc-kpi-sub' }, ['CACHED 0 B · AVAIL 0 B']);
 
-		this.els.wanBadge = E('span', { 'class': 'efc-kpi-badge' }, ['WAN']);
+		this.els.wanTabs = E('div', { 'class': 'efc-iface-tabs' });
 		this.els.wanRx = E('span', { 'class': 'efc-wan-num' }, ['0 B/s']);
 		this.els.wanTx = E('span', { 'class': 'efc-wan-num' }, ['0 B/s']);
-		this.els.wanSpark = E('div', { 'class': 'efc-spark-wrap' });
+		this.els.wanSparkTip = E('div', { 'class': 'efc-spark-tip', 'style': 'display:none' });
+		this.els.wanSparkSvgHost = E('div', { 'style': 'width:100%;height:100%;' });
+		this.els.wanSpark = E('div', { 'class': 'efc-spark-wrap efc-spark-wrap--interactive' }, [
+			this.els.wanSparkSvgHost,
+			this.els.wanSparkTip
+		]);
+		this.bindSparkInspect(this.els.wanSpark, this.els.wanSparkTip, function(idx) {
+			var hist = self.activeNetDev ? self.devHistory[self.activeNetDev] : null;
+			if (!hist) return null;
+			return '↓ ' + formatRate(hist.rx[idx] || 0) + '  ↑ ' + formatRate(hist.tx[idx] || 0);
+		});
 		this.els.wanSub = E('div', { 'class': 'efc-kpi-sub' }, ['IPv4 -']);
 
 		this.els.nodesBadge = E('span', { 'class': 'efc-kpi-badge' }, ['LAN']);
 		this.els.nodesVal = E('div', { 'class': 'efc-kpi-value' }, ['0']);
 		this.els.nodesLeaseVal = E('span', {}, ['0']);
 		this.els.nodesCtVal = E('span', {}, ['0']);
+		this.els.annMeta = E('span', {}, ['0/0']);
+		this.els.annBar = E('div', { 'class': 'efc-annunciator' });
 
 		var kpiGrid = E('section', { 'class': 'efc-kpi-grid' }, [
 			E('div', { 'class': 'efc-kpi-card' }, [
@@ -1274,8 +1572,8 @@ return view.extend({
 			]),
 			E('div', { 'class': 'efc-kpi-card' }, [
 				E('div', { 'class': 'efc-kpi-head' }, [
-					E('span', { 'class': 'efc-kpi-code' }, ['03 // TELE-PROTOCOL']),
-					this.els.wanBadge
+					E('span', { 'class': 'efc-kpi-code' }, ['03 // TELE-LINK']),
+					this.els.wanTabs
 				]),
 				E('div', { 'class': 'efc-wan-rates' }, [
 					E('div', { 'class': 'efc-wan-rate-row' }, [
@@ -1292,7 +1590,7 @@ return view.extend({
 			]),
 			E('div', { 'class': 'efc-kpi-card' }, [
 				E('div', { 'class': 'efc-kpi-head' }, [
-					E('span', { 'class': 'efc-kpi-code' }, ['04 // PROTOCOL NODES']),
+					E('span', { 'class': 'efc-kpi-code' }, ['04 // NODES']),
 					this.els.nodesBadge
 				]),
 				E('div', { 'class': 'efc-kpi-main' }, [this.els.nodesVal]),
@@ -1306,7 +1604,38 @@ return view.extend({
 						this.els.nodesCtVal
 					])
 				]),
-				E('div', { 'class': 'efc-kpi-sub' }, [_('Active Talos-II subnet terminals')])
+				E('div', { 'class': 'efc-ann-wrap' }, [
+					E('div', { 'class': 'efc-ann-head' }, [
+						E('span', {}, ['RELAY & AIC MATRIX']),
+						this.els.annMeta
+					]),
+					this.els.annBar
+				])
+			])
+		]);
+
+		// --- 2.5 Zero-Config Local Protocol Topology Panel ---
+		this.els.topoMeta = E('span', { 'class': 'efc-panel-meta' }, ['UPLINK ⇄ CORE ⇄ GRID']);
+		this.els.topoSvgHost = E('div', { 'style': 'position:absolute;inset:0;' });
+		this.els.topoHud = E('div', { 'class': 'efc-topo-hud' });
+		var topoPanel = E('section', { 'class': 'efc-panel' }, [
+			E('div', { 'class': 'efc-panel-head' }, [
+				E('div', { 'class': 'efc-panel-title-wrap' }, [
+					createDotMatrix(),
+					E('span', { 'class': 'efc-panel-code' }, ['↘ TOPOLOGY']),
+					E('h3', { 'class': 'efc-panel-title' }, [_('Local Protocol Topology')])
+				]),
+				this.els.topoMeta
+			]),
+			E('div', { 'class': 'efc-topo-stage' }, [
+				this.els.topoSvgHost,
+				E('div', { 'class': 'efc-topo-chrome', 'aria-hidden': 'true' }, [
+					E('span', { 'class': 'efc-tc-tl' }, ['UPLINK // WAN INGRESS']),
+					E('span', { 'class': 'efc-tc-tr' }, ['DOWNLINK // LAN & TUNNELS']),
+					E('span', { 'class': 'efc-tc-bl' }, ['CLICK NODE TO INSPECT LIVE THROUGHPUT'])
+				]),
+				this.els.topoHud,
+				E('div', { 'class': 'efc-topo-calib', 'aria-hidden': 'true' })
 			])
 		]);
 
@@ -1318,7 +1647,8 @@ return view.extend({
 		var netPanel = E('section', { 'class': 'efc-panel' }, [
 			E('div', { 'class': 'efc-panel-head' }, [
 				E('div', { 'class': 'efc-panel-title-wrap' }, [
-					E('span', { 'class': 'efc-panel-code' }, ['RELAY //']),
+					createDotMatrix(),
+					E('span', { 'class': 'efc-panel-code' }, ['↘ RELAY']),
 					E('h3', { 'class': 'efc-panel-title' }, [_('Physical Relays & Protocol Interfaces')])
 				]),
 				this.els.netMeta
@@ -1337,7 +1667,8 @@ return view.extend({
 			E('div', { 'class': 'efc-panel' }, [
 				E('div', { 'class': 'efc-panel-head' }, [
 					E('div', { 'class': 'efc-panel-title-wrap' }, [
-						E('span', { 'class': 'efc-panel-code' }, ['AIC //']),
+						createDotMatrix(),
+						E('span', { 'class': 'efc-panel-code' }, ['↘ AIC']),
 						E('h3', { 'class': 'efc-panel-title' }, [_('Protocol Modules & Services')])
 					]),
 					this.els.appsMeta
@@ -1347,7 +1678,8 @@ return view.extend({
 			E('div', { 'class': 'efc-panel' }, [
 				E('div', { 'class': 'efc-panel-head' }, [
 					E('div', { 'class': 'efc-panel-title-wrap' }, [
-						E('span', { 'class': 'efc-panel-code' }, ['DEPOT //']),
+						createDotMatrix(),
+						E('span', { 'class': 'efc-panel-code' }, ['↘ DEPOT']),
 						E('h3', { 'class': 'efc-panel-title' }, [_('Protocol Storage Volumes')])
 					]),
 					this.els.mountsMeta
@@ -1357,7 +1689,6 @@ return view.extend({
 		]);
 
 		// --- 5. Live Field Terminal Roster ---
-		var self = this;
 		this.els.searchInput = E('input', {
 			'type': 'search',
 			'class': 'efc-search-input',
@@ -1384,7 +1715,8 @@ return view.extend({
 		var clientsPanel = E('section', { 'class': 'efc-panel' }, [
 			E('div', { 'class': 'efc-panel-head' }, [
 				E('div', { 'class': 'efc-panel-title-wrap' }, [
-					E('span', { 'class': 'efc-panel-code' }, ['FIELD //']),
+					createDotMatrix(),
+					E('span', { 'class': 'efc-panel-code' }, ['↘ FIELD']),
 					E('h3', { 'class': 'efc-panel-title' }, [_('Active Terminal Roster')]),
 					this.els.clientsMeta
 				]),
@@ -1412,6 +1744,7 @@ return view.extend({
 		this.rootEl = E('div', { 'class': 'ef-console' }, [
 			heroEl,
 			kpiGrid,
+			topoPanel,
 			netPanel,
 			dockSection,
 			clientsPanel
@@ -1436,11 +1769,20 @@ return view.extend({
 		}, true);
 
 		poll.add(L.bind(this.refreshTelemetry, this), POLL_SECONDS);
+		if (!this._visBound) {
+			this._visBound = true;
+			document.addEventListener('visibilitychange', function() {
+				if (document.visibilityState === 'visible' && self.rootEl && document.body.contains(self.rootEl)) {
+					self.refreshTelemetry();
+				}
+			});
+		}
 
 		return this.rootEl;
 	},
 
 	refreshTelemetry: function() {
+		if (document.visibilityState === 'hidden') return Promise.resolve();
 		if (this._polling) return Promise.resolve();
 		if (!this.rootEl || !document.body.contains(this.rootEl)) return Promise.resolve();
 		this._polling = true;
@@ -1510,14 +1852,14 @@ return view.extend({
 		} else {
 			this.els.cpuBadge.style.display = 'none';
 		}
-		dom.content(this.els.cpuSpark, renderSparkSvg([{
+		dom.content(this.els.cpuSparkSvgHost, renderSparkSvg([{
 			values: this.cpuHistory,
 			stroke: 'var(--efc-cpu-stroke)',
 			fill: 'var(--efc-cpu-fill)',
 			fillOpacity: 0.22,
 			dot: true,
 			dotFill: '#FFE600'
-		}], 100));
+		}], 100, { crosshair: true }));
 
 		// 02 // MEMORY
 		var mem = L.isObject(sysInfo.memory) ? sysInfo.memory : {};
@@ -1532,36 +1874,51 @@ return view.extend({
 		updateSegBar(this.els.memBar, memPct);
 		dom.content(this.els.memSub, 'CACHED ' + formatBytes(mem.cached || 0) + ' · AVAIL ' + formatBytes(memAvail));
 
-		// 03 // WAN UPLINK
+		// 03 // MULTI-INTERFACE TELE-PROTOCOL OSCILLOSCOPE
 		var wan = resolveWanSummary(ifaces, devices);
+		var trackedDevs = resolveTrackedNetDevs(ifaces, devices, wan);
+		this.latestTrackedDevs = trackedDevs;
 		var now = Date.now();
-		var rxRate = 0;
-		var txRate = 0;
-		if (!isInitial && this.prevWanSample && this.prevWanSample.devName === wan.devName) {
-			var dt = (now - this.prevWanSample.ts) / 1000;
-			if (dt > 0.2) {
-				rxRate = Math.max(0, (wan.rxBytes - this.prevWanSample.rxBytes) / dt);
-				txRate = Math.max(0, (wan.txBytes - this.prevWanSample.txBytes) / dt);
-			}
-		} else if (isInitial && this.rxHistory.length) {
-			rxRate = this.rxHistory[this.rxHistory.length - 1] || 0;
-			txRate = this.txHistory[this.txHistory.length - 1] || 0;
-		}
-		if (!isInitial) {
-			this.rxHistory.push(rxRate);
-			this.txHistory.push(txRate);
-			if (this.rxHistory.length > MAX_SPARK_POINTS) this.rxHistory.shift();
-			if (this.txHistory.length > MAX_SPARK_POINTS) this.txHistory.shift();
-		}
-		this.prevWanSample = {
-			devName: wan.devName,
-			rxBytes: wan.rxBytes,
-			txBytes: wan.txBytes,
-			ts: now
-		};
+		this.latestRatesByDev = {};
 
-		this.els.wanBadge.setAttribute('data-tone', wan.up ? 'ok' : 'warn');
-		dom.content(this.els.wanBadge, (wan.devName || wan.ifaceName).toUpperCase() + (wan.up ? '' : ' OFF'));
+		// Sample live delta rates for ALL devices reported by getNetworkDevices (zero extra RPC)
+		Object.keys(devices || {}).forEach(L.bind(function(dname) {
+			var dev = devices[dname];
+			if (!dev || !dev.stats) return;
+			var rxB = Number(dev.stats.rx_bytes || 0);
+			var txB = Number(dev.stats.tx_bytes || 0);
+			var prev = this.prevDevSamples[dname];
+			var rxR = 0;
+			var txR = 0;
+			if (!isInitial && prev) {
+				var dt = (now - prev.ts) / 1000;
+				if (dt > 0.2) {
+					rxR = Math.max(0, (rxB - prev.rxBytes) / dt);
+					txR = Math.max(0, (txB - prev.txBytes) / dt);
+				}
+			} else if (isInitial && this.devHistory[dname] && this.devHistory[dname].rx.length) {
+				rxR = this.devHistory[dname].rx[this.devHistory[dname].rx.length - 1] || 0;
+				txR = this.devHistory[dname].tx[this.devHistory[dname].tx.length - 1] || 0;
+			}
+			this.prevDevSamples[dname] = { rxBytes: rxB, txBytes: txB, ts: now };
+			this.latestRatesByDev[dname] = { rx: rxR, tx: txR };
+
+			var isTracked = trackedDevs.some(function(td) { return td.devName === dname; }) || dname === this.activeNetDev;
+			if (isTracked) {
+				var hist = this.ensureDevHistory(dname);
+				if (!isInitial) {
+					hist.rx.push(rxR);
+					hist.tx.push(txR);
+					if (hist.rx.length > MAX_SPARK_POINTS) hist.rx.shift();
+					if (hist.tx.length > MAX_SPARK_POINTS) hist.tx.shift();
+				}
+			}
+		}, this));
+
+		if (!this.activeNetDev || (!trackedDevs.some(L.bind(function(td) { return td.devName === this.activeNetDev; }, this)) && !(devices && devices[this.activeNetDev]))) {
+			this.activeNetDev = trackedDevs.length ? trackedDevs[0].devName : (wan.devName || null);
+		}
+
 		if (this.els.heroStatusBadge) {
 			this.els.heroStatusBadge.setAttribute('data-state', wan.up ? 'online' : 'local');
 			dom.content(this.els.heroStatusBadge, [
@@ -1569,15 +1926,8 @@ return view.extend({
 				wan.up ? '[ PROTOSYNC · ONLINE ]' : '[ PROTOSYNC · LOCAL ]'
 			]);
 		}
-		dom.content(this.els.wanRx, formatRate(rxRate) + ' (' + formatMbps(rxRate) + ')');
-		dom.content(this.els.wanTx, formatRate(txRate) + ' (' + formatMbps(txRate) + ')');
-		dom.content(this.els.wanSpark, renderSparkSvg([
-			{ values: this.rxHistory, stroke: 'var(--efc-rx)', fill: 'var(--efc-rx)', fillOpacity: 0.14 },
-			{ values: this.txHistory, stroke: 'var(--efc-tx)', fill: 'var(--efc-tx)', fillOpacity: 0.10 }
-		], 1024));
-		var wanText = 'IPv4 ' + (wan.ip4 || '-') + (wan.ip6 ? (' · v6 ' + wan.ip6) : '');
-		this.els.wanSub.setAttribute('title', wanText);
-		dom.content(this.els.wanSub, wanText);
+
+		this.renderNetKpiCard(wan);
 
 		// 04 // PROTOCOL NODES
 		var clientData = buildClientRows(snap.leases4, snap.leases6, snap.hostHints);
@@ -1601,6 +1951,17 @@ return view.extend({
 			return ifc && ifc['interface'] && ifc['interface'] !== 'loopback';
 		});
 		dom.content(this.els.netMeta, ports.length + ' RELAYS · ' + visibleIfaces.length + ' INTERFACES');
+
+		// Render Zero-Config Local Router Protocol Topology
+		this.latestTopoInputs = {
+			ifaces: ifaces,
+			devices: devices,
+			wan: wan,
+			onlineVal: onlineVal,
+			cpuPct: cpu.pct,
+			memPct: memPct
+		};
+		this.renderLocalTopology();
 
 		dom.content(this.els.portsStrip, ports.length ? ports.map(function(p, idx) {
 			var relayCode = 'R-' + String(idx + 1).padStart(2, '0');
@@ -1695,6 +2056,31 @@ return view.extend({
 		var initMap = unwrapMap(snap.initList, 'result');
 		var apps = collectMergedModules(this.menuApps, rcMap, initMap, this.startupUrl);
 		dom.content(this.els.appsMeta, apps.length + ' MODULES');
+
+		// Populate 04 // PROTOCOL NODES Live Port & AIC Annunciator Strip
+		var annCells = [];
+		var annOnline = 0;
+		ports.forEach(function(p) {
+			if (p.up) annOnline++;
+			annCells.push(E('span', {
+				'class': 'efc-ann-cell',
+				'data-tone': p.up ? 'ok' : 'off',
+				'title': p.device + ' (' + p.role + '): ' + p.speedLabel
+			}));
+		});
+		apps.forEach(function(app) {
+			var svc = resolveServiceState(app.name, rcMap, initMap);
+			var tone = svc.state === 'running' ? 'ok' : (svc.state === 'enabled' ? 'cyan' : (svc.state === 'stopped' ? 'warn' : 'off'));
+			if (svc.state === 'running' || svc.state === 'enabled') annOnline++;
+			annCells.push(E('span', {
+				'class': 'efc-ann-cell',
+				'data-tone': tone,
+				'title': app.title + ': ' + svc.label
+			}));
+		});
+		dom.content(this.els.annMeta, annOnline + '/' + annCells.length + ' ONLINE');
+		dom.content(this.els.annBar, annCells.length ? annCells : [E('span', { 'class': 'efc-ann-cell', 'data-tone': 'ok' })]);
+
 		dom.content(this.els.appsGrid, apps.length ? apps.map(function(app) {
 			var svc = resolveServiceState(app.name, rcMap, initMap);
 			var pillAttrs = { 'class': 'efc-app-status' };
@@ -1740,6 +2126,209 @@ return view.extend({
 
 		// Active Terminal Roster (preserves search input & mode!)
 		this.renderClientsTable();
+	},
+
+	renderNetKpiCard: function(wan) {
+		var self = this;
+		var tracked = (this.latestTrackedDevs || []).slice();
+		var active = null;
+		for (var i = 0; i < tracked.length; i++) {
+			if (tracked[i].devName === this.activeNetDev) {
+				active = tracked[i];
+				break;
+			}
+		}
+		if (!active && this.activeNetDev && this.latestRatesByDev && this.latestRatesByDev[this.activeNetDev]) {
+			active = {
+				key: this.activeNetDev,
+				label: this.activeNetDev.toUpperCase().slice(0, 6),
+				devName: this.activeNetDev,
+				ifaceName: this.activeNetDev,
+				subText: 'DEV ' + this.activeNetDev
+			};
+			tracked.push(active);
+		}
+		if (!active && tracked.length) {
+			active = tracked[0];
+			this.activeNetDev = active.devName;
+		}
+
+		dom.content(this.els.wanTabs, tracked.map(function(td) {
+			return E('button', {
+				'type': 'button',
+				'class': 'efc-iface-tab' + (td.devName === self.activeNetDev ? ' is-active' : ''),
+				'title': td.ifaceName + ' (' + td.devName + ')',
+				'click': function() {
+					self.activeNetDev = td.devName;
+					self.renderNetKpiCard(wan);
+					self.renderLocalTopology();
+				}
+			}, [td.label]);
+		}));
+
+		var devName = active ? active.devName : (wan && wan.devName);
+		var hist = devName ? this.ensureDevHistory(devName) : { rx: [0], tx: [0] };
+		var curRate = (devName && this.latestRatesByDev && this.latestRatesByDev[devName])
+			? this.latestRatesByDev[devName]
+			: { rx: hist.rx[hist.rx.length - 1] || 0, tx: hist.tx[hist.tx.length - 1] || 0 };
+
+		dom.content(this.els.wanRx, formatRate(curRate.rx) + ' (' + formatMbps(curRate.rx) + ')');
+		dom.content(this.els.wanTx, formatRate(curRate.tx) + ' (' + formatMbps(curRate.tx) + ')');
+		dom.content(this.els.wanSparkSvgHost, renderSparkSvg([
+			{ values: hist.rx, stroke: 'var(--efc-rx)', fill: 'var(--efc-rx)', fillOpacity: 0.16 },
+			{ values: hist.tx, stroke: 'var(--efc-tx)', fill: 'var(--efc-tx)', fillOpacity: 0.10 }
+		], 1024, { crosshair: true }));
+		var subTxt = active ? active.subText : ('IPv4 ' + ((wan && wan.ip4) || '-'));
+		this.els.wanSub.setAttribute('title', subTxt);
+		dom.content(this.els.wanSub, subTxt);
+	},
+
+	renderLocalTopology: function() {
+		var inp = this.latestTopoInputs;
+		if (!inp || !this.els.topoSvgHost || !this.els.topoHud) return;
+		var self = this;
+		var model = buildLocalTopologyNodes(inp.ifaces, inp.devices, inp.wan, inp.onlineVal);
+		var uplinks = model.uplinks;
+		var downlinks = model.downlinks;
+
+		var W = 820;
+		var H = 252;
+		var cx = 410;
+		var cy = 126;
+		var upX = 128;
+		var dnX = 692;
+
+		function spreadY(count, idx) {
+			if (count <= 1) return cy;
+			if (count === 2) return idx === 0 ? 76 : 176;
+			if (count === 3) return [52, 126, 200][idx];
+			return [38, 96, 156, 214][idx];
+		}
+
+		var rxCol = 'var(--efc-rx)';
+		var txCol = 'var(--efc-tx)';
+		var okCol = 'var(--efc-success)';
+		var offCol = 'var(--efc-ink-muted)';
+
+		var svgChildren = [
+			svgEl('defs', {}, [
+				svgEl('pattern', { 'id': 'efc-tgrid', 'width': '28', 'height': '28', 'patternUnits': 'userSpaceOnUse' }, [
+					svgEl('path', { 'd': 'M 28 0 L 0 0 0 28', 'fill': 'none', 'stroke': 'var(--efc-topo-grid)', 'stroke-width': '1' })
+				]),
+				svgEl('radialGradient', { 'id': 'efc-cglow', 'cx': '50%', 'cy': '50%', 'r': '50%' }, [
+					svgEl('stop', { 'offset': '0%', 'stop-color': '#FFE600', 'stop-opacity': '0.20' }),
+					svgEl('stop', { 'offset': '55%', 'stop-color': '#00D4B4', 'stop-opacity': '0.06' }),
+					svgEl('stop', { 'offset': '100%', 'stop-color': '#00D4B4', 'stop-opacity': '0' })
+				])
+			]),
+			svgEl('rect', { 'x': '0', 'y': '0', 'width': W, 'height': H, 'fill': 'url(#efc-tgrid)' })
+		];
+
+		// Center router mini concentric orbital reticle
+		var retKids = [
+			svgEl('circle', { 'r': '78', 'fill': 'url(#efc-cglow)' }),
+			svgEl('circle', { 'r': '32', 'fill': 'none', 'stroke': 'var(--efc-border-strong)', 'stroke-width': '1', 'opacity': '0.72' }),
+			svgEl('path', { 'd': 'M -15 -49 A 51 51 0 0 1 15 -49', 'fill': 'none', 'stroke': 'var(--efc-reticle-arc)', 'stroke-width': '2', 'opacity': '0.75' }),
+			svgEl('path', { 'd': 'M 49 -15 A 51 51 0 0 1 49 15', 'fill': 'none', 'stroke': 'var(--efc-reticle-arc)', 'stroke-width': '2', 'opacity': '0.75' }),
+			svgEl('path', { 'd': 'M 15 49 A 51 51 0 0 1 -15 49', 'fill': 'none', 'stroke': 'var(--efc-reticle-arc)', 'stroke-width': '2', 'opacity': '0.75' }),
+			svgEl('path', { 'd': 'M -49 15 A 51 51 0 0 1 -49 -15', 'fill': 'none', 'stroke': 'var(--efc-reticle-arc)', 'stroke-width': '2', 'opacity': '0.75' }),
+			svgEl('g', { 'class': 'efc-radar-spin' }, [
+				svgEl('path', { 'd': 'M 0 0 L 46 0 A 46 46 0 0 1 39.8 23 Z', 'fill': '#FFE600', 'fill-opacity': '0.14' })
+			]),
+			svgEl('polygon', { 'points': '0,-15 13,-7.5 13,7.5 0,15 -13,7.5 -13,-7.5', 'fill': '#FFE600', 'stroke': '#111318', 'stroke-width': '1.5' }),
+			svgEl('polygon', { 'points': '0,-7 6,-3.5 6,3.5 0,7 -6,3.5 -6,-3.5', 'fill': '#111318' })
+		];
+		svgChildren.push(svgEl('g', { 'transform': 'translate(' + cx + ',' + cy + ')' }, retKids));
+
+		var hudNodes = [];
+
+		function pctX(x) { return ((x / W) * 100).toFixed(2) + '%'; }
+		function pctY(y) { return ((y / H) * 100).toFixed(2) + '%'; }
+
+		function renderBranch(node, x, y, isLeft) {
+			var pStart = { x: x, y: y };
+			var pEnd = { x: isLeft ? (cx - 18) : (cx + 18), y: cy };
+			var ctrl = [isLeft ? (cx - 140) : (cx + 140), y + (cy - y) * 0.18];
+			var dPath = 'M ' + pStart.x + ' ' + pStart.y + ' Q ' + ctrl[0] + ' ' + ctrl[1] + ' ' + pEnd.x + ' ' + pEnd.y;
+			var isSelected = !!(node.devName && node.devName === self.activeNetDev);
+			var col = !node.up ? offCol : (node.side === 'uplink' ? rxCol : (node.side === 'lan' ? okCol : txCol));
+
+			svgChildren.push(svgEl('path', {
+				'd': dPath,
+				'fill': 'none',
+				'stroke': col,
+				'stroke-width': isSelected ? '2.4' : '1.7',
+				'stroke-dasharray': node.up ? 'none' : '4 4',
+				'opacity': node.up ? (isSelected ? '1' : '0.82') : '0.45'
+			}));
+
+			if (node.up) {
+				var dot = svgEl('circle', { 'r': isSelected ? '3.1' : '2.4', 'fill': col });
+				dot.appendChild(svgEl('animateMotion', {
+					'dur': node.side === 'uplink' ? '2.2s' : '2.6s',
+					'repeatCount': 'indefinite',
+					'path': dPath
+				}));
+				svgChildren.push(dot);
+			}
+
+			var rateObj = node.devName && self.latestRatesByDev ? self.latestRatesByDev[node.devName] : null;
+			var pillText = !node.up ? 'DOWN'
+				: (rateObj && (rateObj.rx + rateObj.tx) > 256
+					? ('↓' + formatRate(rateObj.rx))
+					: 'ONLINE');
+			var pt = quadPoint(pStart, ctrl, pEnd, 0.56);
+			hudNodes.push(E('span', {
+				'class': 'efc-topo-pill',
+				'data-tone': !node.up ? 'off' : (node.side === 'uplink' ? 'rx' : (node.side === 'lan' ? 'ok' : 'tx')),
+				'style': 'left:' + pctX(pt.x) + ';top:' + pctY(pt.y)
+			}, [pillText]));
+
+			var btnAttrs = {
+				'type': 'button',
+				'class': 'efc-topo-node-btn' + (isSelected ? ' is-selected' : ''),
+				'data-side': node.side,
+				'data-up': node.up ? '1' : '0',
+				'style': 'left:' + pctX(x) + ';top:' + pctY(y),
+				'title': node.label + (node.devName ? (' [' + node.devName + ']') : '') + ' — ' + node.sub
+			};
+			if (node.devName && inp.devices && inp.devices[node.devName]) {
+				btnAttrs.click = function() {
+					self.activeNetDev = node.devName;
+					self.ensureDevHistory(node.devName);
+					self.renderNetKpiCard(inp.wan);
+					self.renderLocalTopology();
+				};
+			}
+			hudNodes.push(E('button', btnAttrs, [
+				E('div', { 'class': 'efc-topo-node-top' }, [
+					E('span', { 'class': 'efc-topo-node-name' }, [node.label]),
+					E('span', { 'class': 'efc-topo-node-role' }, [node.role])
+				]),
+				E('span', { 'class': 'efc-topo-node-sub' }, [node.sub])
+			]));
+		}
+
+		uplinks.forEach(function(u, idx) {
+			renderBranch(u, upX, spreadY(uplinks.length, idx), true);
+		});
+		downlinks.forEach(function(d, idx) {
+			renderBranch(d, dnX, spreadY(downlinks.length, idx), false);
+		});
+
+		hudNodes.push(E('div', { 'class': 'efc-topo-center-label' }, [
+			E('span', { 'class': 'efc-topo-center-name' }, [this.hostname || 'OPENWRT']),
+			E('span', { 'class': 'efc-topo-center-sub' }, ['CPU ' + Math.round(inp.cpuPct || 0) + '% · MEM ' + Math.round(inp.memPct || 0) + '%'])
+		]));
+
+		dom.content(this.els.topoMeta, uplinks.length + ' UPLINK · ' + downlinks.length + ' DOWNLINK');
+		dom.content(this.els.topoSvgHost, svgEl('svg', {
+			'class': 'efc-topo-svg',
+			'viewBox': '0 0 ' + W + ' ' + H,
+			'role': 'img',
+			'aria-label': 'Local Router Protocol Topology'
+		}, svgChildren));
+		dom.content(this.els.topoHud, hudNodes);
 	},
 
 	renderClientsTable: function() {

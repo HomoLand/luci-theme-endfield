@@ -39,6 +39,10 @@ return baseclass.extend({
 
 		function syncModeUI() {
 			var isDark = root.getAttribute('data-darkmode') === 'true';
+			var metaTheme = document.getElementById('ef-theme-color');
+			if (metaTheme) {
+				metaTheme.setAttribute('content', isDark ? '#111318' : '#F6F7F9');
+			}
 			modeLabels.forEach(function(lbl) {
 				lbl.textContent = isDark ? 'DARK' : 'LIGHT';
 			});

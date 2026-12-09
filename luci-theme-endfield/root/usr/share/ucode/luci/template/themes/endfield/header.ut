@@ -35,12 +35,20 @@
 		<script>
 			(function() {
 				var root = document.documentElement;
+				var syncMeta = function() {
+					var m = document.getElementById('ef-theme-color');
+					if (m) m.setAttribute('content', root.getAttribute('data-darkmode') === 'true' ? '#111318' : '#F6F7F9');
+				};
 				var fixed = root.getAttribute('data-darkmode');
-				if (fixed === 'true' || fixed === 'false') return;
+				if (fixed === 'true' || fixed === 'false') {
+					document.addEventListener('DOMContentLoaded', syncMeta);
+					return;
+				}
 				var saved = null;
 				try { saved = localStorage.getItem('luci_endfield_darkmode'); } catch (e) {}
 				if (saved === 'true' || saved === 'false') {
 					root.setAttribute('data-darkmode', saved);
+					document.addEventListener('DOMContentLoaded', syncMeta);
 				} else {
 					var mq = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)');
 					var apply = function(m) {
@@ -48,19 +56,25 @@
 							if (localStorage.getItem('luci_endfield_darkmode') !== null) return;
 						} catch (e) {}
 						root.setAttribute('data-darkmode', m && m.matches ? 'true' : 'false');
+						syncMeta();
 					};
 					apply(mq);
+					document.addEventListener('DOMContentLoaded', syncMeta);
 					if (mq && mq.addEventListener) mq.addEventListener('change', apply);
 				}
 			})();
 		</script>
 		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+		<meta id="ef-theme-color" name="theme-color" content="#F6F7F9">
+		<meta name="apple-mobile-web-app-capable" content="yes">
+		<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 		<meta name="darkreader-lock">
 		<link rel="preload" href="{{ media }}/fonts/chakra-petch-700.woff2" as="font" type="font/woff2" crossorigin>
 		<link rel="preload" href="{{ media }}/fonts/jetbrains-mono-500.woff2" as="font" type="font/woff2" crossorigin>
-		<link rel="stylesheet" href="{{ media }}/cascade.css?v=25.12-ef32">
-		<link rel="stylesheet" media="only screen and (max-width: 860px)" href="{{ media }}/mobile.css?v=25.12-ef32">
+		<link rel="stylesheet" href="{{ media }}/cascade.css?v=25.12-ef40">
+		<link rel="stylesheet" media="only screen and (max-width: 860px)" href="{{ media }}/mobile.css?v=25.12-ef40">
 		<link rel="icon" href="{{ media }}/logo.svg" type="image/svg+xml" sizes="any">
+		<link rel="apple-touch-icon" href="{{ media }}/logo.svg">
 		{% if (node?.css): %}
 		<link rel="stylesheet" href="{{ resource }}/{{ node.css }}">
 		{% endif %}
@@ -68,7 +82,7 @@
 		<style title="text/css">{{ css }}</style>
 		{% endif %}
 		<script src="{{ dispatcher.build_url('admin/translations', dispatcher.lang) }}"></script>
-		<script src="{{ resource }}/cbi.js?v=25.12-ef32"></script>
+		<script src="{{ resource }}/cbi.js?v=25.12-ef40"></script>
 	</head>
 
 	<body class="lang_{{ dispatcher.lang }} {{ entityencode(striptags(node?.title ?? ''), true) }}" data-page="{{ entityencode(join('-', ctx.request_path), true) }}">
@@ -85,6 +99,7 @@
 							<path d="M12 2V6.5M21 7.2L17 9.4M3 7.2L7 9.4" stroke="currentColor" stroke-width="1.6"/>
 						</svg>
 					</span>
+					<span class="ef-calib-v" aria-hidden="true"></span>
 					<span class="ef-brand-text">
 						<span class="ef-brand-title">{{ hostname }}</span>
 						<span class="ef-brand-sub">{{ striptags(`${version.distname ?? 'OpenWrt'} ${version.distversion ?? ''}`) }}</span>
